@@ -1,0 +1,77 @@
+name: MCP PR review
+
+# "pull_request", never "pull_request_target": a fork's run gets a read-only token and no secrets
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # The reviewer itself always comes from the base branch, so a PR cannot edit its own judge
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      # Untrusted code: only read by git and executed inside the preview container
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: base/A3-mcp-pr-reviewer/package-lock.json
+
+      - name: Compute the PR diff
+        run: |
+          mkdir -p base/A3-mcp-pr-reviewer/out
+          git -C pr fetch --quiet "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$BASE_SHA"
+          git -C pr diff --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ \
+            "$BASE_SHA...$HEAD_SHA" > base/A3-mcp-pr-reviewer/out/pr.diff
+
+      - name: Deploy the preview container
+        run: |
+          docker build -f base/A3-mcp-pr-reviewer/preview/Dockerfile -t preview pr/A4-hardening
+          docker run -d --name preview -p 127.0.0.1:4193:4193 \
+            --cap-drop ALL --security-opt no-new-privileges --memory 1g --pids-limit 256 preview
+          curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://localhost:4193/
+
+      - name: Install the reviewer
+        working-directory: base/A3-mcp-pr-reviewer
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Review through the MCP server
+        working-directory: base/A3-mcp-pr-reviewer
+        env:
+          # Empty for forks: the audits still run, only the Gemini summary is left out
+          GEMINI_API_KEY: ${{ github.event.pull_request.head.repo.full_name == github.repository && secrets.GEMINI_API_KEY || '' }}
+        run: |
+          env -u GEMINI_API_KEY npm run server &
+          curl --silent --output /dev/null --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8788/mcp
+          npm run review
+
+      - name: Upload the review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-review
+          path: base/A3-mcp-pr-reviewer/out
+          retention-days: 7

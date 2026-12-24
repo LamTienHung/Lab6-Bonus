@@ -1,0 +1,53 @@
+name: MCP PR review comment
+
+# Separate trusted job: it may write comments, so it never checks out or runs any PR code
+on:
+  workflow_run:
+    workflows: [MCP PR review]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-review
+          path: review
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Create or update the review comment
+        run: |
+          marker='<!-- bonus-a3-pr-review -->'
+          [ -f review/review.md ] && [ ! -L review/review.md ] || { echo 'No review was produced'; exit 0; }
+
+          # The PR number comes from GitHub, not from the artifact, which a PR could forge
+          number=$(gh api --method GET "repos/$REPO/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" \
+            | jq -r --arg sha "$HEAD_SHA" 'map(select(.head.sha == $sha)) | first | .number // empty')
+          [ -n "$number" ] || { echo 'The PR is closed or has newer commits'; exit 0; }
+
+          # Mentions are disarmed again here, because the artifact is untrusted
+          head -c 60000 review/review.md | iconv -c -f utf-8 -t utf-8 | sed -E 's/@([[:alnum:]])/@ \1/g' > body.md
+          grep -qF "$marker" body.md || { echo 'Unexpected review format'; exit 1; }
+
+          existing=$(gh api --paginate "repos/$REPO/issues/$number/comments" \
+            | jq -rs --arg m "$marker" \
+              'add | map(select(.user.login == "github-actions[bot]" and (.body | startswith($m)))) | first | .id // empty')
+          if [ -n "$existing" ]; then
+            gh api --silent --method PATCH "repos/$REPO/issues/comments/$existing" -F body=@body.md
+          else
+            gh api --silent --method POST "repos/$REPO/issues/$number/comments" -F body=@body.md
+          fi
