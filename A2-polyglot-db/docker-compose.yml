@@ -1,0 +1,25 @@
+# Local databases only; every port is bound to loopback
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: lab6, POSTGRES_PASSWORD: lab6, POSTGRES_DB: lab6 }
+    ports: ['127.0.0.1:5432:5432']
+    volumes: ['pg:/var/lib/postgresql/data']
+  mongo:
+    image: mongo:8
+    # Change Streams need a replica set; one node is enough for development
+    command: ['--replSet', 'rs0', '--bind_ip_all']
+    ports: ['127.0.0.1:27017:27017']
+    volumes: ['mongo:/data/db']
+    healthcheck:
+      test: >-
+        mongosh --quiet --eval "try { rs.status().ok } catch (e) {
+        rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }).ok }"
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:8-alpine
+    ports: ['127.0.0.1:6379:6379']
+volumes:
+  pg:
+  mongo:

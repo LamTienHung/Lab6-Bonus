@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String            @id // Firebase uid
+  displayName String            @map("display_name")
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  roles       UserRole[]
+  actions     ModerationAudit[]
+
+  @@map("users")
+}
+
+model Role {
+  id    Int        @id @default(autoincrement())
+  name  String     @unique
+  users UserRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId String @map("user_id")
+  roleId Int    @map("role_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId]) // also the index for the user_id foreign key
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+enum AuditAction {
+  POST_HIDE
+  POST_RESTORE
+  ROLE_GRANT
+}
+
+enum AuditPhase {
+  REQUESTED
+  APPLIED
+  FAILED
+}
+
+/// Append-only: the migration adds triggers that reject UPDATE, DELETE and TRUNCATE
+model ModerationAudit {
+  id              BigInt      @id @default(autoincrement())
+  correlationId   String      @map("correlation_id") @db.Uuid
+  targetId        String      @map("target_id")
+  actorId         String      @map("actor_id")
+  action          AuditAction
+  phase           AuditPhase
+  reason          String
+  actionTimestamp DateTime    @default(now()) @map("action_timestamp") @db.Timestamptz(3)
+  actor           User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([targetId, actionTimestamp])
+  @@index([actorId])
+  @@map("moderation_audit")
+}
