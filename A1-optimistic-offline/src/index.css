@@ -1,0 +1,82 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font: 1rem/1.5 system-ui, sans-serif;
+  background: #0f1115;
+  color: #e8eaed;
+}
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+textarea {
+  padding: 0.75rem;
+  border: 1px solid #8b949e;
+  border-radius: 8px;
+  background: #161b22;
+  color: inherit;
+  font: inherit;
+}
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid #8b949e;
+  border-radius: 8px;
+  background: #21262d;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+button[type='submit'] {
+  justify-self: start;
+  background: #1a5fd0;
+}
+:focus-visible {
+  outline: 3px solid #79c0ff;
+  outline-offset: 2px;
+}
+ul {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  padding: 1rem;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  background: #161b22;
+  overflow-wrap: anywhere;
+}
+.card p {
+  margin: 0 0 0.5rem;
+}
+.card.pending {
+  border-color: #d29922;
+}
+.card.failed {
+  border-color: #ff7b72;
+}
+.badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+  background: #3b2e0a;
+  color: #f2cc60;
+  font-size: 0.875rem;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.error {
+  color: #ffa198;
+}
