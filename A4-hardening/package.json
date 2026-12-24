@@ -1,0 +1,53 @@
+{
+  "name": "lab6-bonus-a4",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "demo": "tsx server/demo.ts",
+    "start": "tsx server/main.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "cloudinary": "^2.5.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0",
+    "firebase": "^10.14.1",
+    "firebase-admin": "^13.0.0",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "eslint": "^9.20.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.24.0",
+    "vitest": "^3.2.0",
+    "tsx": "^4.19.0",
+    "@types/node": "^22.10.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.1.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "@playwright/test": "^1.55.0",
+    "@axe-core/playwright": "^4.10.0",
+    "@types/express": "^5.0.0",
+    "supertest": "^7.0.0",
+    "@types/supertest": "^6.0.2",
+    "@types/cors": "^2.8.17",
+    "@types/multer": "^2.0.0"
+  }
+}
